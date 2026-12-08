@@ -35,6 +35,12 @@ export function checkedInterval({ intervalValue, intervalUnit }: Interval): Inte
   return { intervalValue, intervalUnit }
 }
 
+/** The "every …" of a rule form as a number, or null unless it is a whole number from 1 to MAX_INTERVAL_VALUE. */
+export function parseIntervalValue(text: string): number | null {
+  const value = Number(text.trim())
+  return text.trim() !== '' && Number.isSafeInteger(value) && value >= 1 && value <= MAX_INTERVAL_VALUE ? value : null
+}
+
 /** The start and end date of a rule, as entered (the end date is optional). */
 export function checkedRuleDates(input: { startDate: string; endDate?: string | null }): {
   startDate: string

@@ -60,6 +60,17 @@ async function addRule(input: RecurringCostInput): Promise<void> {
   await runAutopay()
 }
 
+/**
+ * "Add cost" with "Recurring": creates the rule and records its first payment unless
+ * that is still to come. Returns the id of that cost (null = none yet), to attach receipts.
+ */
+async function addRuleWithPayment(input: RecurringCostInput): Promise<number | null> {
+  const costId = await recurringCostService.createRecurringCostWithPayment(input, todayIsoDate())
+  await Promise.all([refresh(), useCosts().refresh()])
+  await runAutopay()
+  return costId
+}
+
 async function updateRule(id: number, input: RecurringCostInput): Promise<void> {
   await recurringCostService.updateRecurringCost(id, input)
   await refresh()
@@ -92,6 +103,7 @@ export interface UseRecurringCosts {
   refresh: () => Promise<void>
   ensureLoaded: () => Promise<void>
   addRule: (input: RecurringCostInput) => Promise<void>
+  addRuleWithPayment: (input: RecurringCostInput) => Promise<number | null>
   updateRule: (id: number, input: RecurringCostInput) => Promise<void>
   deleteRule: (id: number) => Promise<void>
   confirmPayment: (payment: DuePayment, input: CostInput) => Promise<void>
@@ -108,6 +120,7 @@ export function useRecurringCosts(): UseRecurringCosts {
     refresh,
     ensureLoaded,
     addRule,
+    addRuleWithPayment,
     updateRule,
     deleteRule,
     confirmPayment,

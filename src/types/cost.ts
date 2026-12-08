@@ -1,5 +1,5 @@
 import { t } from '@/i18n'
-import { isValidIsoDate } from '@/utils/date'
+import { formatMonthOfYear, isValidIsoDate } from '@/utils/date'
 import { normaliseText } from '@/utils/text'
 import { matchesCategory, type CategoryFilter } from './category'
 
@@ -193,17 +193,29 @@ export function availableYears(dates: readonly string[], currentYear: number): n
   return [...years].sort((a, b) => b - a)
 }
 
-/** The filters of a list of costs or income: year and category. */
+/** The filters of a list of costs or income: year, month and category. */
 export interface FinanceFilter {
   /** null = every year. */
   year: number | null
+  /** 1–12, only within a year; null = the whole year. */
+  month: number | null
   category: CategoryFilter
 }
 
+/** Whether a 'YYYY-MM-DD' date lies in the filter's year and month (every date without a year). */
+export function isInPeriod(date: string, { year, month }: Pick<FinanceFilter, 'year' | 'month'>): boolean {
+  if (year === null) return true
+  return date.startsWith(month === null ? `${year}-` : `${year}-${String(month).padStart(2, '0')}-`)
+}
+
+/** The period a filter shows, e.g. "2026" or "March 2026"; null = every year. */
+export function periodLabel({ year, month }: Pick<FinanceFilter, 'year' | 'month'>): string | null {
+  if (year === null) return null
+  return month === null ? String(year) : formatMonthOfYear(year, month)
+}
+
 export function filterCosts<T extends Cost>(costs: readonly T[], filter: FinanceFilter): T[] {
-  return costs.filter(
-    (cost) => (filter.year === null || taxYearOf(cost) === filter.year) && matchesCategory(cost, filter.category),
-  )
+  return costs.filter((cost) => isInPeriod(cost.paidDate, filter) && matchesCategory(cost, filter.category))
 }
 
 /** The sum of the amounts, in cents. */

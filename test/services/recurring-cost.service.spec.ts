@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from 'vitest'
 vi.mock('@/repositories/recurring-cost.repository', () => ({
   findAll: vi.fn(),
   insert: vi.fn(),
+  insertWithFirstPayment: vi.fn(),
   update: vi.fn(),
   remove: vi.fn(),
   recordPayments: vi.fn(),
@@ -53,6 +54,26 @@ describe('rules', () => {
     expect(vi.mocked(repository.insert).mock.calls[0]?.[0]).toBeInstanceOf(RecurringCostValues)
     vi.mocked(repository.update).mockResolvedValue(true)
     await service.updateRecurringCost(4, input)
+  })
+
+  it('creates a rule with its first payment, unless that is still to come', async () => {
+    vi.mocked(repository.insertWithFirstPayment).mockResolvedValue(9)
+    await expect(service.createRecurringCostWithPayment(input, '2026-01-15')).resolves.toBe(9)
+    const [values, nextDueDate, cost] = vi.mocked(repository.insertWithFirstPayment).mock.calls[0] ?? []
+    expect(values).toBeInstanceOf(RecurringCostValues)
+    expect(nextDueDate).toBe('2026-02-15')
+    expect(cost).toBeInstanceOf(CostValues)
+    expect(cost).toMatchObject({ paidDate: '2026-01-15', amountCents: 80_00, description: 'Gardener' })
+    vi.mocked(repository.insert).mockResolvedValue(4)
+    await expect(service.createRecurringCostWithPayment(input, '2026-01-14')).resolves.toBeNull()
+    expect(repository.insert).toHaveBeenCalledTimes(1)
+  })
+
+  it('reports deleted references when creating a rule with its first payment', async () => {
+    vi.mocked(repository.insertWithFirstPayment).mockRejectedValue(missing)
+    await expect(service.createRecurringCostWithPayment(input, '2026-02-01')).rejects.toThrow(gone)
+    vi.mocked(repository.insert).mockRejectedValue(missing)
+    await expect(service.createRecurringCostWithPayment(input, '2026-01-01')).rejects.toThrow(gone)
   })
 
   it('reports deleted rules and references', async () => {

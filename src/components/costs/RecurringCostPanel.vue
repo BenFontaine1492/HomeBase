@@ -1,16 +1,22 @@
 <script setup lang="ts">
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
 import ConfirmDialog from '@/components/common/ConfirmDialog.vue'
 import EmptyState from '@/components/common/EmptyState.vue'
 import ListSection from '@/components/common/ListSection.vue'
+import CategoryFilterSelect from '@/components/finances/CategoryFilterSelect.vue'
 import RecurringCostFormDialog from './RecurringCostFormDialog.vue'
 import RecurringCostListItem from './RecurringCostListItem.vue'
 import { useRecurringCosts } from '@/composables/useRecurringCosts'
 import { t } from '@/i18n'
+import { categoriesOf, matchesCategory, type CategoryFilter } from '@/types/category'
 import type { RecurringCost } from '@/types/recurring-cost'
 
 /** The recurring costs on the "Recurring" tab of the Finances page: the rules, with create/edit/delete. */
 const { rules, isLoading, deleteRule } = useRecurringCosts()
+
+const categoryFilter = ref<CategoryFilter>(null)
+const categories = computed(() => categoriesOf(rules.value))
+const shown = computed(() => rules.value.filter((rule) => matchesCategory(rule, categoryFilter.value)))
 
 const isFormOpen = ref(false)
 const ruleToEdit = ref<RecurringCost | null>(null)
@@ -33,16 +39,22 @@ async function deleteSelected(): Promise<void> {
 </script>
 
 <template>
-  <ListSection :title="t('costs.recurring.title')" :count="rules.length" :subtitle="t('costs.recurring.subtitle')">
+  <ListSection :title="t('costs.recurring.title')" :count="shown.length" :subtitle="t('costs.recurring.subtitle')">
     <template #actions>
+      <CategoryFilterSelect
+        v-if="rules.length > 0"
+        v-model="categoryFilter"
+        :categories="categories"
+        class="recurring-filter"
+      />
       <v-btn prepend-icon="mdi-plus" :text="t('costs.recurring.add')" v-bind="{ onClick: () => openForm(null) }" />
     </template>
-    <RecurringCostListItem v-for="rule in rules" :key="rule.id" :rule="rule" @edit="openForm" @delete="openDelete" />
-    <v-card v-if="rules.length === 0 && !isLoading">
+    <RecurringCostListItem v-for="rule in shown" :key="rule.id" :rule="rule" @edit="openForm" @delete="openDelete" />
+    <v-card v-if="shown.length === 0 && !isLoading">
       <EmptyState
         icon="mdi-autorenew"
-        :title="t('costs.recurring.emptyTitle')"
-        :text="t('costs.recurring.emptyText')"
+        :title="rules.length === 0 ? t('costs.recurring.emptyTitle') : t('costs.recurring.noMatchTitle')"
+        :text="rules.length === 0 ? t('costs.recurring.emptyText') : t('costs.recurring.noMatchText')"
       />
     </v-card>
   </ListSection>
@@ -54,3 +66,9 @@ async function deleteSelected(): Promise<void> {
     </template>
   </ConfirmDialog>
 </template>
+
+<style scoped>
+.recurring-filter {
+  width: 240px;
+}
+</style>

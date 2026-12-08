@@ -29,6 +29,26 @@ export async function createRecurringIncome(input: RecurringIncomeInput): Promis
   return repository.insert(RecurringIncomeValues.from(input)).catch(rethrowWithMessage(messages()))
 }
 
+/**
+ * Creates a rule from the income form ("Add income", recurring): a first payment that
+ * is not in the future is recorded as its income entry, together with the rule.
+ * Returns the id of that entry; null = only the rule (its first payment is still to come).
+ */
+export async function createRecurringIncomeWithReceipt(
+  input: RecurringIncomeInput,
+  today: string,
+): Promise<number | null> {
+  const values = RecurringIncomeValues.from(input)
+  if (values.startDate > today) {
+    await repository.insert(values).catch(rethrowWithMessage(messages()))
+    return null
+  }
+  const entry = IncomeValues.from(incomeInputOfRule(values, values.startDate))
+  return repository
+    .insertWithFirstPayment(values, nextDueAfter(values, values.startDate), entry)
+    .catch(rethrowWithMessage(messages()))
+}
+
 export async function updateRecurringIncome(id: number, input: RecurringIncomeInput): Promise<void> {
   const found = await repository.update(id, RecurringIncomeValues.from(input)).catch(rethrowWithMessage(messages()))
   if (!found) throw new Error(t('errors.gone.recurringIncome'))

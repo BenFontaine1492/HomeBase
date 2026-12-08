@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { setFormatPreferences } from '@/i18n'
 import {
   availableYears,
   costCategoryName,
@@ -6,7 +7,9 @@ import {
   defaultCostCategories,
   filterCosts,
   inputOfCost,
+  isInPeriod,
   paymentMethodLabel,
+  periodLabel,
   sumOfCosts,
   taxYearOf,
   type Cost,
@@ -129,12 +132,29 @@ describe('years and filters', () => {
     expect(availableYears([], 2026)).toEqual([2026])
   })
 
-  it('filters by year and category', () => {
+  it('filters by year, month and category', () => {
     const ids = (filter: Parameters<typeof filterCosts>[1]) => filterCosts(costs, filter).map((c) => c.id)
-    expect(ids({ year: null, category: null })).toEqual([1, 2, 3, 4])
-    expect(ids({ year: 2026, category: null })).toEqual([1, 3, 4])
-    expect(ids({ year: null, category: 'reparatur' })).toEqual([1, 4])
-    expect(ids({ year: null, category: '' })).toEqual([3])
+    expect(ids({ year: null, month: null, category: null })).toEqual([1, 2, 3, 4])
+    expect(ids({ year: 2026, month: null, category: null })).toEqual([1, 3, 4])
+    expect(ids({ year: 2026, month: 2, category: null })).toEqual([4])
+    expect(ids({ year: 2025, month: 12, category: null })).toEqual([2])
+    expect(ids({ year: 2026, month: 12, category: null })).toEqual([])
+    expect(ids({ year: null, month: null, category: 'reparatur' })).toEqual([1, 4])
+    expect(ids({ year: null, month: null, category: '' })).toEqual([3])
+  })
+
+  it('names the period of a filter', () => {
+    setFormatPreferences({ locale: 'en-GB' })
+    expect(periodLabel({ year: null, month: 3 })).toBeNull()
+    expect(periodLabel({ year: 2026, month: null })).toBe('2026')
+    expect(periodLabel({ year: 2026, month: 3 })).toBe('March 2026')
+    setFormatPreferences({ locale: undefined })
+  })
+
+  it('ignores the month without a year', () => {
+    expect(isInPeriod('2025-03-01', { year: null, month: 5 })).toBe(true)
+    expect(isInPeriod('2026-11-01', { year: 2026, month: 1 })).toBe(false)
+    expect(isInPeriod('2026-01-01', { year: 2026, month: 1 })).toBe(true)
   })
 
   it('sums the amounts', () => {

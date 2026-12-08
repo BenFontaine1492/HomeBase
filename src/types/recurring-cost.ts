@@ -108,8 +108,14 @@ export function inputOfRule(rule: RecurringCost): RecurringCostInput {
   }
 }
 
-/** The cost a payment of `rule` on `paidDate` creates (the form's prefill, or an autopay row). */
-export function costInputOfRule(rule: RecurringCost, paidDate: string): CostInput {
+/** What a payment of a rule takes from it. */
+type PaymentSource = Pick<
+  RecurringCost,
+  'amountCents' | 'category' | 'description' | 'payee' | 'paymentMethod' | 'householdObjectId'
+>
+
+/** The cost a payment of `rule` on `paidDate` creates (the form's prefill, an autopay row or the first payment). */
+export function costInputOfRule(rule: PaymentSource, paidDate: string): CostInput {
   return {
     paidDate,
     amountCents: rule.amountCents,

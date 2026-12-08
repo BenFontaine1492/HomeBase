@@ -23,7 +23,7 @@ import { useRecurringCosts } from '@/composables/useRecurringCosts'
 import { useRecurringIncome } from '@/composables/useRecurringIncome'
 import { t } from '@/i18n'
 import { categoriesOf } from '@/types/category'
-import { availableYears, filterCosts, type Cost, type CostInput, type FinanceFilter } from '@/types/cost'
+import { availableYears, filterCosts, periodLabel, type Cost, type CostInput, type FinanceFilter } from '@/types/cost'
 import { costInputOfRule, type DuePayment } from '@/types/recurring-cost'
 import { formatCents } from '@/utils/currency'
 import { todayIsoDate } from '@/utils/date'
@@ -47,7 +47,7 @@ const tab = ref<Tab>(route.query.tab === 'recurring' || route.query.tab === 'inc
 const incomePanel = ref<InstanceType<typeof IncomePanel> | null>(null)
 
 const currentYear = Number(todayIsoDate().slice(0, 4))
-const filter = ref<FinanceFilter>({ year: currentYear, category: null })
+const filter = ref<FinanceFilter>({ year: currentYear, month: null, category: null })
 const categories = computed(() => categoriesOf(costs.value))
 
 const years = computed<number[]>(() =>
@@ -70,9 +70,10 @@ const exportYears = computed<number[]>(() =>
   ),
 )
 const shown = computed<Cost[]>(() => filterCosts(costs.value, filter.value))
-const totalsCaption = computed<string>(() =>
-  filter.value.year === null ? t('finances.filters.allYears') : t('costs.totals.year', { year: filter.value.year }),
-)
+const totalsCaption = computed<string>(() => {
+  const period = periodLabel(filter.value)
+  return period === null ? t('finances.filters.allYears') : t('costs.totals.period', { period })
+})
 
 const isExportOpen = ref(false)
 const isFormOpen = ref(false)

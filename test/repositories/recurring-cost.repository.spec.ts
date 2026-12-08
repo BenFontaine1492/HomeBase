@@ -77,6 +77,22 @@ describe('rules', () => {
     expect(vi.mocked(execute).mock.calls[1]?.[1]?.[10]).toBe(0)
   })
 
+  it('inserts a rule with its first payment in one transaction, returning the cost id', async () => {
+    vi.mocked(transaction).mockResolvedValue([
+      { rowsAffected: 1, lastInsertId: 3 },
+      { rowsAffected: 1, lastInsertId: 9 },
+    ])
+    await expect(repository.insertWithFirstPayment(values, '2026-02-01', cost)).resolves.toBe(9)
+    const [rule, payment] = vi.mocked(transaction).mock.calls[0]?.[0] ?? []
+    expect(rule?.params).toEqual([...params, '2026-02-01'])
+    expect(payment?.sql).toContain('last_insert_rowid()')
+    expect(payment?.params[0]).toBe('2026-02-01')
+    vi.mocked(transaction).mockRejectedValue(new Error('FOREIGN KEY constraint failed'))
+    await expect(repository.insertWithFirstPayment(values, '2026-02-01', cost)).rejects.toBeInstanceOf(
+      MissingReferenceError,
+    )
+  })
+
   it('updates and deletes, reporting whether the rule exists', async () => {
     vi.mocked(execute).mockResolvedValue({ rowsAffected: 1 })
     await expect(repository.update(3, values)).resolves.toBe(true)

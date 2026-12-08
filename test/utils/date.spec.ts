@@ -8,9 +8,11 @@ import {
   formatDate,
   formatDateTime,
   formatMonth,
+  formatMonthOfYear,
   formatTimestampDate,
   isoDateOf,
   isValidIsoDate,
+  monthName,
   todayIsoDate,
 } from '@/utils/date'
 
@@ -65,6 +67,18 @@ describe('formatMonth', () => {
 
   it('returns invalid input unchanged', () => {
     expect(formatMonth('soon')).toBe('soon')
+  })
+})
+
+describe('monthName / formatMonthOfYear', () => {
+  it('names a month in the current locale', () => {
+    setFormatPreferences({ locale: 'en-GB' })
+    expect(monthName(1)).toBe('January')
+    expect(monthName(11)).toBe('November')
+    expect(formatMonthOfYear(2026, 3)).toBe('March 2026')
+    setFormatPreferences({ locale: 'de-DE' })
+    expect(monthName(3)).toBe('März')
+    expect(formatMonthOfYear(2025, 12)).toBe('Dezember 2025')
   })
 })
 

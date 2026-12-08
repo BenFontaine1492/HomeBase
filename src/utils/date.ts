@@ -47,6 +47,16 @@ export function formatMonth(isoMonth: string): string {
     : formatterFor('month', { month: 'short', year: 'numeric' }).format(date)
 }
 
+/** The name of a month (1–12), e.g. "November". */
+export function monthName(month: number): string {
+  return formatterFor('month-name', { month: 'long' }).format(new Date(2026, month - 1, 1))
+}
+
+/** A month of a year (month 1–12), e.g. "November 2026". */
+export function formatMonthOfYear(year: number, month: number): string {
+  return formatterFor('month-of-year', { month: 'long', year: 'numeric' }).format(new Date(year, month - 1, 1))
+}
+
 const MS_PER_DAY = 86_400_000
 
 /** Two-digit month or day. */

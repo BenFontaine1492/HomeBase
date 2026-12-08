@@ -110,7 +110,13 @@ export function inputOfIncomeRule(rule: RecurringIncome): RecurringIncomeInput {
 }
 
 /** The income a payment of `rule` on `receivedDate` records (the form's prefill, or an autopay row). */
-export function incomeInputOfRule(rule: RecurringIncome, receivedDate: string): IncomeInput {
+export function incomeInputOfRule(
+  rule: Pick<
+    RecurringIncome,
+    'amountCents' | 'description' | 'payer' | 'paymentMethod' | 'category' | 'householdObjectId'
+  >,
+  receivedDate: string,
+): IncomeInput {
   return {
     receivedDate,
     amountCents: rule.amountCents,

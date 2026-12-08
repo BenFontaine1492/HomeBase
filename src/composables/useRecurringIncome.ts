@@ -56,6 +56,17 @@ async function addRule(input: RecurringIncomeInput): Promise<void> {
   await runAutopay()
 }
 
+/**
+ * "Add income" with "Recurring": creates the rule and records its first payment unless
+ * that is still to come. Returns the id of that entry (null = none yet), to attach documents.
+ */
+async function addRuleWithReceipt(input: RecurringIncomeInput): Promise<number | null> {
+  const incomeId = await recurringIncomeService.createRecurringIncomeWithReceipt(input, todayIsoDate())
+  await Promise.all([refresh(), useIncome().refresh()])
+  await runAutopay()
+  return incomeId
+}
+
 async function updateRule(id: number, input: RecurringIncomeInput): Promise<void> {
   await recurringIncomeService.updateRecurringIncome(id, input)
   await refresh()
@@ -87,6 +98,7 @@ export interface UseRecurringIncome {
   refresh: () => Promise<void>
   ensureLoaded: () => Promise<void>
   addRule: (input: RecurringIncomeInput) => Promise<void>
+  addRuleWithReceipt: (input: RecurringIncomeInput) => Promise<number | null>
   updateRule: (id: number, input: RecurringIncomeInput) => Promise<void>
   deleteRule: (id: number) => Promise<void>
   confirmReceipt: (payment: DueIncome, input: IncomeInput) => Promise<void>
@@ -102,6 +114,7 @@ export function useRecurringIncome(): UseRecurringIncome {
     refresh,
     ensureLoaded,
     addRule,
+    addRuleWithReceipt,
     updateRule,
     deleteRule,
     confirmReceipt,

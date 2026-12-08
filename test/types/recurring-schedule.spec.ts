@@ -7,6 +7,7 @@ import {
   MAX_CATCH_UP,
   nextDueAfter,
   openOccurrencesUntil,
+  parseIntervalValue,
   type RecurringRule,
 } from '@/types/recurring-schedule'
 
@@ -81,5 +82,16 @@ describe('schedule', () => {
     expect(autopayRuns(rules, '2026-03-20')).toEqual([
       { rule: rules[0], dates: ['2026-01-15', '2026-02-15', '2026-03-15'], nextDueDate: '2026-04-15' },
     ])
+  })
+})
+
+describe('parseIntervalValue', () => {
+  it('accepts whole numbers from 1 to the maximum', () => {
+    expect(parseIntervalValue(' 3 ')).toBe(3)
+    expect(parseIntervalValue('3650')).toBe(3650)
+  })
+
+  it.each(['', ' ', '0', '-1', '1.5', 'x', '3651'])('rejects %j', (text) => {
+    expect(parseIntervalValue(text)).toBeNull()
   })
 })

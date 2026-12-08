@@ -3,6 +3,7 @@ import { computed, reactive, useId, watch } from 'vue'
 import AppDialog from '@/components/common/AppDialog.vue'
 import DateField from '@/components/common/DateField.vue'
 import CategoryField from '@/components/finances/CategoryField.vue'
+import RecurrenceFields from '@/components/finances/RecurrenceFields.vue'
 import { useAsyncAction } from '@/composables/useAsyncAction'
 import { useCosts } from '@/composables/useCosts'
 import { useHouseholdObjects } from '@/composables/useHouseholdObjects'
@@ -10,8 +11,9 @@ import { useRecurringCosts } from '@/composables/useRecurringCosts'
 import { t } from '@/i18n'
 import { categorySuggestions } from '@/types/category'
 import { defaultCostCategories, PAYMENT_METHODS, paymentMethodLabel, type PaymentMethod } from '@/types/cost'
-import { INTERVAL_UNITS, MAX_INTERVAL_VALUE, type IntervalUnit } from '@/types/maintenance-task'
+import type { IntervalUnit } from '@/types/maintenance-task'
 import { inputOfRule, type RecurringCost, type RecurringCostInput } from '@/types/recurring-cost'
+import { parseIntervalValue } from '@/types/recurring-schedule'
 import { centsToAmountInput, currencyCode, parseAmountToCents } from '@/utils/currency'
 import { todayIsoDate } from '@/utils/date'
 
@@ -89,9 +91,6 @@ const form = reactive<FormState>(formFor(null))
 
 const isEditMode = computed<boolean>(() => props.rule != null)
 
-const unitOptions = computed(() =>
-  INTERVAL_UNITS.map((unit) => ({ title: t(`costs.recurring.units.${unit}`), value: unit })),
-)
 /** The default categories, then those used before (like attribute names). */
 const suggestions = computed<string[]>(() =>
   categorySuggestions(
@@ -109,19 +108,17 @@ const objectOptions = computed(() => [
 ])
 
 const amountCents = computed<number | null>(() => parseAmountToCents(form.amount))
-const intervalValue = computed<number>(() => Number(form.intervalValue.trim()))
-const isIntervalValid = computed<boolean>(
-  () =>
-    Number.isSafeInteger(intervalValue.value) && intervalValue.value >= 1 && intervalValue.value <= MAX_INTERVAL_VALUE,
-)
+const intervalValue = computed<number | null>(() => parseIntervalValue(form.intervalValue))
 const isValid = computed<boolean>(
   () =>
-    form.description.trim() !== '' && form.startDate !== '' && (amountCents.value ?? 0) > 0 && isIntervalValid.value,
+    form.description.trim() !== '' &&
+    form.startDate !== '' &&
+    (amountCents.value ?? 0) > 0 &&
+    intervalValue.value !== null,
 )
 
 const rules = {
   amount: (value: string): true | string => (parseAmountToCents(value) ?? 0) > 0 || t('common.invalidAmount'),
-  interval: (): true | string => isIntervalValid.value || t('common.wholeNumberRange', { max: MAX_INTERVAL_VALUE }),
 }
 
 watch(open, (isOpen) => {
@@ -131,11 +128,11 @@ watch(open, (isOpen) => {
   submitError.value = null
 })
 
-function inputOf(amount: number): RecurringCostInput {
+function inputOf(amount: number, interval: number): RecurringCostInput {
   return {
     description: form.description,
     amountCents: amount,
-    intervalValue: intervalValue.value,
+    intervalValue: interval,
     intervalUnit: form.intervalUnit,
     startDate: form.startDate,
     endDate: form.endDate,
@@ -149,8 +146,8 @@ function inputOf(amount: number): RecurringCostInput {
 }
 
 function submit(): Promise<void> {
-  if (!isValid.value || amountCents.value === null) return Promise.resolve()
-  const input = inputOf(amountCents.value)
+  if (!isValid.value || amountCents.value === null || intervalValue.value === null) return Promise.resolve()
+  const input = inputOf(amountCents.value, intervalValue.value)
   const { rule } = props
   return run(async () => {
     if (rule) await updateRule(rule.id, input)
@@ -183,29 +180,15 @@ function submit(): Promise<void> {
           :rules="[rules.amount]"
           class="flex-1-1"
         />
-        <v-text-field
-          v-model="form.intervalValue"
-          :label="t('costs.recurring.form.every')"
-          v-bind="{ inputmode: 'numeric' }"
-          :rules="[rules.interval]"
-          class="flex-1-1"
-        />
-        <v-select
-          v-model="form.intervalUnit"
-          :label="t('costs.recurring.form.unit')"
-          :items="unitOptions"
-          class="flex-1-1"
-        />
-      </div>
-      <div class="d-flex ga-4">
         <DateField v-model="form.startDate" :label="t('costs.recurring.form.startDate')" required class="flex-1-1" />
-        <DateField
-          v-model="form.endDate"
-          :label="t('costs.recurring.form.endDate')"
-          :hint="t('costs.recurring.form.endDateHint')"
-          class="flex-1-1"
-        />
       </div>
+      <RecurrenceFields
+        v-model:intervalValue="form.intervalValue"
+        v-model:intervalUnit="form.intervalUnit"
+        v-model:endDate="form.endDate"
+        v-model:autopay="form.autopay"
+        :autopay-label="t('costs.recurring.form.autopay')"
+      />
       <CategoryField v-model="form.category" :suggestions="suggestions" />
       <div class="d-flex ga-4">
         <v-text-field v-model="form.payee" :label="t('costs.form.payee')" class="flex-1-1" />
@@ -217,12 +200,6 @@ function submit(): Promise<void> {
         />
       </div>
       <v-autocomplete v-model="form.objectId" :label="t('costs.form.object')" :items="objectOptions" />
-      <v-checkbox
-        :model-value="form.autopay"
-        :label="t('costs.recurring.form.autopay')"
-        hide-details
-        @update:model-value="(checked: boolean | null) => (form.autopay = checked === true)"
-      />
       <v-textarea v-model="form.notes" :label="t('common.notes')" rows="2" auto-grow />
     </v-form>
     <v-alert v-if="submitError" type="error" density="compact" class="mt-4">{{ submitError }}</v-alert>

@@ -482,13 +482,16 @@ export const en = {
       paymentMethod: 'Payment method',
       receiptsHint: 'You can attach receipts after saving.',
       recordCostHint: 'This is the cost of a maintenance history entry. Its date, amount and payee are edited there.',
+      recurring: 'Comes back regularly',
+      recurringHint:
+        'The first payment is recorded now unless its date is still to come. You find the rule on the Recurring tab.',
       save: 'Save cost',
       subtitle: 'What was paid, when, and to whom.',
     },
     listTitle: 'Costs',
     loadError: 'Could not load the costs',
     maintenanceWork: 'Maintenance',
-    noMatchText: 'No cost matches the filters. Choose another year or show all.',
+    noMatchText: 'No cost matches the filters. Choose another period or show all.',
     noMatchTitle: 'No matching costs',
     paymentMethods: {
       card: 'Card',
@@ -528,6 +531,8 @@ export const en = {
         unit: 'Interval *',
       },
       loadError: 'Could not load the recurring costs',
+      noMatchText: 'No recurring cost has this category. Choose another one or show all.',
+      noMatchTitle: 'No matching recurring costs',
       nextDue: 'Next {date}',
       subtitle: 'Costs that come back regularly',
       title: 'Recurring costs',
@@ -540,7 +545,7 @@ export const en = {
     },
     totals: {
       count: '{count} cost | {count} costs',
-      year: 'Costs in {year}',
+      period: 'Costs in {period}',
     },
   },
   search: {
@@ -778,7 +783,9 @@ export const en = {
     categoryHint: 'Pick one or type your own.',
     filters: {
       allCategories: 'All categories',
+      allMonths: 'All months',
       allYears: 'All years',
+      month: 'Month',
       year: 'Year',
     },
     noCategory: 'No category',
@@ -830,12 +837,15 @@ export const en = {
       editTitle: 'Edit income',
       payer: 'Received from',
       receivedDate: 'Date received *',
+      recurring: 'Comes in regularly',
+      recurringHint:
+        'The first payment is recorded now unless its date is still to come. You find the rule on the Recurring tab.',
       save: 'Save income',
       subtitle: 'What was received, when, and from whom.',
     },
     listTitle: 'Income',
     loadError: 'Could not load the income',
-    noMatchText: 'No income matches the filters. Choose another year or show all.',
+    noMatchText: 'No income matches the filters. Choose another period or show all.',
     noMatchTitle: 'No matching income',
     recurring: {
       add: 'Add recurring income',
@@ -855,12 +865,14 @@ export const en = {
           'Income that comes back regularly. HomeBase reminds you of due payments unless they come in automatically.',
       },
       loadError: 'Could not load the recurring income',
+      noMatchText: 'No recurring income has this category. Choose another one or show all.',
+      noMatchTitle: 'No matching recurring income',
       subtitle: 'Income that comes back regularly',
       title: 'Recurring income',
     },
     totals: {
       count: '{count} entry | {count} entries',
-      year: 'Income in {year}',
+      period: 'Income in {period}',
     },
   },
   taxExport: {

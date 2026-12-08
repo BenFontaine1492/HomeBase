@@ -11,19 +11,6 @@ Effort: **S** = hours, **M** = a few days, **L** = a week or more.
 
 ---
 
-## 0.5 support cent amounts
-
-currently adding costs with cent amounts eg. 10,99 shows as 11€ in the corresponding tabs
-
-## 0.6 refactor reccuring costs
-
-when adding new income or expense
-there should be a toggle for marking income or expense as recurring.
-
-## 0.7 show categories in finances tab
-
-the user should be able to toggle expenses and incomes by category
-
 ## 1. Export by category: choose what to include (M)
 
 Refactoring of the export for a tax advisor. Since costs and income each have one free-text category (migration 0014), the export should not care whether an entry is a cost or income, nor about any type: it exports categories. Today the dialog (`TaxExportDialog.vue`) only has the checkboxes "Costs" and "Income", and every category of the year is included.
@@ -138,6 +125,48 @@ Research first, then change the workflows. On Linux, `.github/workflows/ci.yml` 
 - Table `smart_home_devices` (adapter, device id, name, last address, optional household object link). Device keys in the OS credential store (`keyring`), **never** in SQLite (so not in backups or exports).
 - Polling while the devices view is open (every 15–30 s + refresh); local network only.
 - New crates to discuss then: `reqwest` + rustls, `keyring`, small pure-Rust crypto crates (`aes`, `md-5`, `hmac`, `sha2`), `mdns-sd`. Mind the heavy-build limit (`CARGO_BUILD_JOBS=2`).
+
+---
+
+## 8. Garden monitoring: plant sensors (L)
+
+**Goal:** track the growing conditions of garden plants (soil moisture, soil and air temperature, humidity, later light and rain) and keep their history in HomeBase, also for the hours the PC is off. Read-only; watering is _Automated irrigation_.
+
+**Hardware (proposed 2026-12-02, nothing bought yet)**
+
+- **Sensors:** Ecowitt / Froggit (both Fine Offset): gateway GW1100 / GW2000 or Froggit DP1500 (868 MHz radio, local HTTP JSON API, `get_livedata_info`), soil moisture sensors WH51 / DP100 (capacitive, 1 AA for 1–2 years, up to 8 per gateway, about 20 € each), optionally WH31 / DP50 for air. Calibrate each sensor once (dry soil, water). Alternative: ESP32 + ESPHome with capacitive sensors (DIY).
+- **Collector:** MikroTik hAP be³ Media (ARM64, 4 cores, 2 GB RAM, 512 MB NAND, 3 USB ports, RouterOS 7 `container` package; "coming soon" as of 2026-12-02). It runs a small container all the time, so readings are kept while the PC is off.
+
+**Why a collector:** HomeBase runs only while the PC is on, so it can't keep a history on its own. This is not a server inside HomeBase: HomeBase stays a client that pulls from a device in the LAN, like the gateway itself. Confirm with the user that this fits the "no servers" rule.
+
+**Collector (own small program, e.g. `collector/` in this repo)**
+
+- Receives the gateway's data: the Ecowitt gateway can push to a custom server ("Customized" upload, Ecowitt protocol, HTTP POST every N seconds), so no polling is needed; or it polls `get_livedata_info`.
+- Stores readings in SQLite on a **USB drive, not the router's NAND** (MikroTik advises against container volumes on built-in storage; flash wear). Keeps e.g. a year, then thins out to hourly values.
+- Offers one read endpoint for HomeBase, e.g. `GET /readings?since=<timestamp>` (JSON, LAN only, firewalled to the home network; a shared token if needed). Small static binary (Rust, `aarch64-unknown-linux-musl`) or a ready-made image; decide then.
+- Router setup to document: enable containers with `/system/device-mode/update container=yes` (needs a press of the reset button), container network, memory limit (`memory-high`), USB drive as volume. Treat the container as untrusted network-wise (only the gateway and the PCs may reach it).
+
+**HomeBase side**
+
+- Plants are household objects (e.g. category "Garden"); a sensor (gateway channel) is linked to an object. Target ranges (e.g. moisture 30–60 %) as attributes or a small settings table; decide then.
+- Rust: an `ecowitt`/collector adapter under `src-tauri/src/smart_home/` (see _Smart home device integration_ for the layers and `reqwest` + rustls). Sync on start and while open: fetch everything since the last stored reading, write it in one transaction.
+- Child table `sensor_readings` (`household_object_id … ON DELETE CASCADE`, metric with `CHECK … IN (…)`, value as integer in a fixed unit, e.g. tenths of %/°C, `measured_at`), UNIQUE (object, metric, `measured_at`) so a re-sync adds nothing twice. Plus the sensor link table. Register in `reloadObjectChildren()`.
+- Fallback without the collector: read live values directly from the gateway while HomeBase is open (gaps otherwise).
+- UI: values and a history chart on the object; dashboard widget "Soil moisture" (one series per plant, via `DashboardChart`), a warning when a plant is outside its range.
+- Mind the export size: readings can grow large (8 sensors × 1 per minute ≈ 4 M rows/year); store e.g. every 5–15 min, or aggregate.
+
+**Suggested order:** buy gateway + 2–3 sensors and check the readings in the vendor app → HomeBase reads the gateway live (adapter, table, chart) → collector on the router + sync.
+
+---
+
+## 9. Automated irrigation (L)
+
+**Status:** after _Garden monitoring_; the readings must be trusted first.
+
+- **The watering logic must run on a device, never only in HomeBase** (the PC is often off). HomeBase shows the state, changes thresholds and schedules, and starts or stops watering by hand.
+- Options: Shelly 1 Gen3 (12 V DC; Plus 1 is discontinued) switching a 12/24 V solenoid valve, with a Shelly script that reads the soil moisture (from the gateway or the collector) and waters below a threshold; or an ESP32 with ESPHome and the logic on the device; or the collector on the router decides and switches the Shelly. Avoid the Ecowitt WFC01: its automation needs Ecowitt's cloud.
+- Safety: valve "normally closed", maximum run time per watering, no watering when it rains or freezes, a log of every watering (stored like the readings).
+- Hardware outside: 12/24 V only in the garden (power supply in an IP65 box), pressure reducer, filter, drip line, backflow prevention; drain before frost.
 
 ---
 
