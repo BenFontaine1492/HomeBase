@@ -2,7 +2,7 @@
 
 HomeBase is a personal household management desktop application. It is a central place to plan and monitor household-related information: projects with their planned investments, purchased household objects (heating, solar, appliances, …), purchase prices, documents (invoices, manuals, warranty certificates) and maintenance.
 
-In the future there might be features to control and monitor smart home devices, see PlannedFeatures.md.
+In the future there might be features to control and monitor smart home devices, see ResearchTopics.md.
 
 ### Current state
 

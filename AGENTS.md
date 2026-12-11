@@ -4,7 +4,7 @@ Quick orientation for coding agents. Read this first, then open only the files y
 
 ## What this is
 
-HomeBase is an offline, Windows-first desktop app for household management: Tauri 2 + Vue 3 + Vuetify 4 + SQLite, UI in English and German. Pages: Dashboard (configurable widgets), Search, Projects (projects with their investments and a savings roadmap; one page per project), Inventory (categories, objects with attributes, documents, maintenance), Finances (tabs Costs, Income, Recurring: costs incl. maintenance costs, income, receipts, recurring costs and income, export for a tax advisor) and Settings (General, Data, Maintenance). Roadmap: `PlannedFeatures.md`; setup: `README.md`.
+HomeBase is an offline, Windows-first desktop app for household management: Tauri 2 + Vue 3 + Vuetify 4 + SQLite, UI in English and German. Pages: Dashboard (configurable widgets), Search, Projects (projects with their investments and a savings roadmap; one page per project), Inventory (categories, objects with attributes, documents, maintenance), Finances (tabs Costs, Income, Recurring: costs incl. maintenance costs, income, receipts, recurring costs and income, export for a tax advisor) and Settings (General, Data, Maintenance). Roadmap: `PlannedFeatures.md` (ready to implement), `ResearchTopics.md` (needs research or a decision first); setup: `README.md`.
 
 ## Working conventions
 
