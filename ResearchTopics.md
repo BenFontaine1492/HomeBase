@@ -120,3 +120,26 @@ Research first, then change the workflows. On Linux, `.github/workflows/ci.yml` 
 - Options: Shelly 1 Gen3 (12 V DC; Plus 1 is discontinued) switching a 12/24 V solenoid valve, with a Shelly script that reads the soil moisture (from the gateway or the collector) and waters below a threshold; or an ESP32 with ESPHome and the logic on the device; or the collector on the router decides and switches the Shelly. Avoid the Ecowitt WFC01: its automation needs Ecowitt's cloud.
 - Safety: valve "normally closed", maximum run time per watering, no watering when it rains or freezes, a log of every watering (stored like the readings).
 - Hardware outside: 12/24 V only in the garden (power supply in an IP65 box), pressure reducer, filter, drip line, backflow prevention; drain before frost.
+
+---
+
+## 7. Inventory list for household insurance (M)
+
+**Status:** needs refinement with the user (2026-12-11).
+
+Idea: export the inventory (objects with purchase date, price, manufacturer, model, serial number, location and their receipts) for the household contents insurance (Hausratversicherung), e.g. after a theft, fire or water damage, or to check the insured sum.
+
+- To refine: which objects (all, a category, a room/location), the format (Excel, PDF, a folder with receipts like the export for a tax advisor), the current value vs. the purchase price, and whether a total "value of the household" belongs on the dashboard.
+- Could reuse the folder approach of the tax export (`types/tax-export.ts` plan, Rust carries it out).
+
+---
+
+## 8. Import bank statements from Sparkasse (L)
+
+**Status:** after the features in `PlannedFeatures.md` are done (decided 2026-12-11).
+
+Idea: import the account statements of a Sparkasse account as costs and income instead of typing them.
+
+- Research: which export formats Sparkasse online banking offers (CSV-CAMT, CAMT.052/053 XML, MT940) and which is the most stable; the columns and encodings; sample files (anonymised) from the user.
+- Then: a mapping step (date, amount, payee, purpose → cost or income, category suggestions from earlier entries with the same payee), duplicates detected on re-import, matching to recurring costs and income so they are recorded instead of added twice.
+- Offline only: files picked with the dialog, no banking API (FinTS/HBCI would need online access and credentials).

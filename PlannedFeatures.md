@@ -62,6 +62,79 @@ As a user i want to be able to view upcoming events, payments, deadlines etc. in
 I want to be able to import calendars, such as with state holidays etc.
 I want to be able to create custom events such as appointments.
 
+---
+
+## 5. Automatic backups (S)
+
+Backups today are made by hand (Settings → Data, `create_backup`). Make them automatic so nobody loses data by forgetting.
+
+- Settings → Data: a switch "Back up automatically", a folder (picked with the dialog) and how many backups to keep (e.g. 10). New settings (key/value, see "Setting" in AGENTS.md); off by default until a folder is chosen.
+- On start: if the newest automatic backup is older than a day, call the existing backup command into the folder with a dated name (`homebase-YYYY-MM-DD.db`), then delete the oldest automatic backups beyond the limit. Only files that match the name pattern are ever deleted.
+- Show "Last automatic backup: <date>" in the settings; a failed backup is an inline error there, never a blocking dialog at start.
+- After _Backups include documents_ the same flow writes the ZIP; nothing else changes.
+- Tests: the "is a backup due" and "which files to delete" rules as pure functions in `types/`; Rust tests for the delete step if it lives there.
+
+---
+
+## 6. Contract deadlines (M)
+
+Many recurring costs are contracts (insurance, electricity, gas, internet, mobile, gym) that renew automatically unless cancelled in time. Missing the notice period (Kündigungsfrist) is expensive, so HomeBase should warn in time. Aimed at German contracts; no legal advice, the user enters the dates.
+
+- A recurring cost can get contract details: minimum term end or renewal date, notice period (value + unit: days, weeks, months), renewal period (e.g. 12 months). From these the next cancellation deadline is calculated ("cancel by 30.09.2027"), not stored.
+- Data: a child table of `recurring_costs` (`recurring_cost_id … ON DELETE CASCADE`, one row per cost) or columns on `recurring_costs`; decide with the user. Contracts without a fixed term ("monthly cancellable") are a valid case.
+- UI: an optional "Contract" section in the recurring cost form; the deadline next to the entry on the Recurring tab; a dashboard widget "Contract deadlines" (next 90 days, overdue ones first) per "Adding a dashboard widget" in AGENTS.md.
+- Optional: "Cancelled on" to stop the warnings and set the end date of the recurring cost.
+- Tests: the deadline calculation (month ends, notice in weeks, renewal after the minimum term) in `test/types/`.
+
+---
+
+## 7. Cost of ownership per object (S)
+
+The object page shows what an object has cost so far: purchase price plus every cost linked to it (its own costs and the costs of its maintenance records), as a total and per year since the purchase or installation date.
+
+- Pure calculation from loaded data (no migration): a function in `types/` that sums the costs of an object.
+- Avoid counting the purchase twice: a purchased investment also has a cost "Purchase" linked to the investment, and the object has a purchase price. Check which links exist and decide with the user.
+- Shown as a small summary on `HouseholdObjectView.vue` (e.g. in its `MetaList`); optionally a column in the category list.
+- Tests: the sum and the per-year figure (no purchase date, purchase this year) in `test/types/`.
+
+---
+
+## 8. Meter readings (M)
+
+Record meter readings (electricity, gas, water, heat, PV production) and see the consumption. Readings are entered by hand, so this needs no hardware (unlike _Garden monitoring_ in `ResearchTopics.md`).
+
+- A meter is a household object (e.g. category "Meters"); readings are its child table `meter_readings` (`household_object_id … ON DELETE CASCADE`, `read_on` date, value as integer in a fixed unit, e.g. thousandths of kWh or m³, UNIQUE per object and date). The unit as an attribute of the object or a column on the readings; decide then. Register in `reloadObjectChildren()`.
+- Object page: a list of readings (add, edit, delete) and a chart of the consumption per month or year (consumption = difference between readings, spread over the days between them).
+- Dashboard widget "Consumption" (one series per meter, via `DashboardChart`), with the same period last year for comparison.
+- Handle a meter change (new meter starts at 0): a reading can be marked as "new meter".
+- Tests: the consumption calculation (uneven intervals, meter change, missing readings) in `test/types/`.
+
+---
+
+## 9. Keyboard shortcuts (S)
+
+`Ctrl+K` already opens the search (`AppSidebar.vue`). Add a few more so the app feels like a desktop app:
+
+- `Ctrl+N`: the main "add" action of the current page (new object, cost, income, project…). Each view registers its action; one small composable handles the key and ignores it while a dialog is open or an input has focus.
+- `Ctrl+1` … `Ctrl+6`: go to the sidebar pages.
+- `F1` or `Ctrl+/`: a dialog that lists the shortcuts (texts in `en.ts` and `de.ts`).
+- Tests: the composable (which action runs, ignored in inputs and dialogs).
+
+---
+
+## 10. Background mode: tray icon, start with Windows, reminders (M)
+
+HomeBase reminds the user of what is due even when its window is closed, like other desktop apps in the notification area.
+
+- **Tray icon** (Tauri's `tray-icon` feature): closing the window hides it to the tray instead of quitting (setting, on by default once this ships?); the tray menu has "Open HomeBase" and "Quit".
+- **Start with Windows** (`tauri-plugin-autostart`): a switch in Settings → General, off by default; starts hidden in the tray.
+- **Reminders** (`tauri-plugin-notification`): once a day (at start and then every few hours while running) one Windows notification summarising what is due: overdue or due-soon maintenance, recurring payments due, contract deadlines (see _Contract deadlines_). Clicking it opens the matching page. Never the same reminder twice a day; a switch to turn reminders off.
+- Without the window open nothing else runs: the tray process only checks the dates from the database.
+- New crates/plugins and capabilities (least privilege in `capabilities/default.json`): discuss with the user first. Check the behaviour on Linux too (tray support differs).
+- Tests: "what is due today" as a pure function in `types/` (reuse the maintenance and recurring schedules).
+
+---
+
 # Triggered tasks
 
 Done as soon as their trigger happens, whatever the priorities above.
