@@ -7,6 +7,7 @@ import { todayIsoDate } from '@/utils/date'
 const service = vi.hoisted(() => ({
   listRecurringCosts: vi.fn(),
   createRecurringCost: vi.fn(),
+  createRecurringCostWithPayment: vi.fn(),
   updateRecurringCost: vi.fn(),
   deleteRecurringCost: vi.fn(),
   confirmPayment: vi.fn(),
@@ -101,5 +102,15 @@ describe('useRecurringCosts', () => {
     expect(service.skipPayment).toHaveBeenCalledWith(payment)
     expect(refreshCosts).toHaveBeenCalledTimes(2)
     expect(service.listRecurringCosts).toHaveBeenCalledTimes(5)
+  })
+
+  it('adds a rule with its first payment and reloads the rules and costs', async () => {
+    vi.mocked(service.createRecurringCostWithPayment).mockResolvedValue(9)
+    const state = await load()
+    await expect(state.addRuleWithPayment(input)).resolves.toBe(9)
+    expect(service.createRecurringCostWithPayment).toHaveBeenCalledWith(input, todayIsoDate())
+    expect(service.listRecurringCosts).toHaveBeenCalledTimes(1)
+    expect(refreshCosts).toHaveBeenCalledTimes(1)
+    expect(service.createDueAutopayCosts).toHaveBeenCalledTimes(1)
   })
 })

@@ -2,7 +2,7 @@ import { t } from '@/i18n'
 import { isValidIsoDate } from '@/utils/date'
 import { normaliseText } from '@/utils/text'
 import { matchesCategory } from './category'
-import { checkedId, checkedPaymentMethod, isAmount, type FinanceFilter, type PaymentMethod } from './cost'
+import { checkedId, checkedPaymentMethod, isAmount, isInPeriod, type FinanceFilter, type PaymentMethod } from './cost'
 
 /*
  * Income of the household (e.g. a salary, PV feed-in payments, rent, interest, a
@@ -126,9 +126,7 @@ export function incomeYearOf(income: Pick<Income, 'receivedDate'>): number {
 }
 
 export function filterIncome<T extends Income>(income: readonly T[], filter: FinanceFilter): T[] {
-  return income.filter(
-    (entry) => (filter.year === null || incomeYearOf(entry) === filter.year) && matchesCategory(entry, filter.category),
-  )
+  return income.filter((entry) => isInPeriod(entry.receivedDate, filter) && matchesCategory(entry, filter.category))
 }
 
 /** The sum of the amounts, in cents. */

@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from 'vitest'
 vi.mock('@/repositories/recurring-income.repository', () => ({
   findAll: vi.fn(),
   insert: vi.fn(),
+  insertWithFirstPayment: vi.fn(),
   update: vi.fn(),
   remove: vi.fn(),
   recordReceipts: vi.fn(),
@@ -52,6 +53,27 @@ describe('rules', () => {
     expect(vi.mocked(repository.insert).mock.calls[0]?.[0]).toBeInstanceOf(RecurringIncomeValues)
     vi.mocked(repository.update).mockResolvedValue(true)
     await service.updateRecurringIncome(4, input)
+  })
+
+  it('creates a rule with its first payment, unless that is still to come', async () => {
+    vi.mocked(repository.insertWithFirstPayment).mockResolvedValue(9)
+    await expect(service.createRecurringIncomeWithReceipt(input, '2026-01-15')).resolves.toBe(9)
+    const [values, nextDueDate, entry] = vi.mocked(repository.insertWithFirstPayment).mock.calls[0] ?? []
+    expect(values).toBeInstanceOf(RecurringIncomeValues)
+    expect(nextDueDate).toBe('2026-02-15')
+    expect(entry).toBeInstanceOf(IncomeValues)
+    expect(entry).toMatchObject({ receivedDate: '2026-01-15', amountCents: 800_00, description: 'Miete DG' })
+    vi.mocked(repository.insert).mockResolvedValue(4)
+    await expect(service.createRecurringIncomeWithReceipt(input, '2026-01-14')).resolves.toBeNull()
+    expect(repository.insert).toHaveBeenCalledTimes(1)
+  })
+
+  it('reports deleted objects when creating a rule with its first payment', async () => {
+    const gone = 'The selected object no longer exists.'
+    vi.mocked(repository.insertWithFirstPayment).mockRejectedValue(missing)
+    await expect(service.createRecurringIncomeWithReceipt(input, '2026-02-01')).rejects.toThrow(gone)
+    vi.mocked(repository.insert).mockRejectedValue(missing)
+    await expect(service.createRecurringIncomeWithReceipt(input, '2026-01-01')).rejects.toThrow(gone)
   })
 
   it('reports deleted rules and objects', async () => {

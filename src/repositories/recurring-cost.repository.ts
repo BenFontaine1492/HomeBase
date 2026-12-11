@@ -86,6 +86,31 @@ export async function insert(values: RecurringCostValues): Promise<number> {
 }
 
 /**
+ * Inserts a rule together with its first payment (on the start date), in one
+ * transaction: the rule's next payment is due on `nextDueDate`. Returns the id of the cost.
+ */
+export async function insertWithFirstPayment(
+  values: RecurringCostValues,
+  nextDueDate: string,
+  cost: CostValues,
+): Promise<number> {
+  const [, inserted] = await transaction([
+    {
+      sql: `INSERT INTO recurring_costs (description, payee, amount_cents, category, payment_method, household_object_id,
+                                         interval_value, interval_unit, start_date, end_date, autopay, notes, next_due_date)
+            VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)`,
+      params: [...toParams(values), nextDueDate],
+    },
+    {
+      sql: `INSERT INTO costs (${COST_COLUMNS}, recurring_cost_id)
+            VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, last_insert_rowid())`,
+      params: costParams(cost),
+    },
+  ]).catch(rethrowConstraintError)
+  return insertedId(inserted, 'cost')
+}
+
+/**
  * Updates a rule. Payments already recorded stay; the next one is not before the
  * (new) start date. false = no such rule.
  */

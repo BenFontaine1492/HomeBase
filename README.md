@@ -2,7 +2,7 @@
 
 HomeBase is a personal household management desktop application. It is a central place to plan and monitor household-related information: projects with their planned investments, purchased household objects (heating, solar, appliances, …), purchase prices, documents (invoices, manuals, warranty certificates) and maintenance.
 
-In the future there might be features to control and monitor smart home devices, see PlannedFeatures.md.
+In the future there might be features to control and monitor smart home devices, see ResearchTopics.md.
 
 ### Current state
 
@@ -13,7 +13,7 @@ With HomeBase you can currently:
 - **Keep an inventory** of everything in your household, organised in your own categories, with the details that matter to you (e.g. "Power = 12.5 kW").
 - **Store documents** such as invoices, manuals and warranty certificates with the object they belong to.
 - **Stay on top of maintenance**: recurring tasks show when they are due or overdue, and a history records what was done, what it cost and the receipts.
-- **Track household costs and income** on the Finances page (one-time or recurring, e.g. insurance, rent paid or received, PV feed-in payments, interest) with their receipts and statements. Recurring entries remind you when a payment is due, or record themselves when they are paid automatically.
+- **Track household costs and income** on the Finances page (one-time or recurring, e.g. insurance, rent paid or received, PV feed-in payments, interest) with their receipts and statements, filtered by year, month and category. Mark a new entry as recurring right in its form; recurring entries remind you when a payment is due, or record themselves when they are paid automatically.
 - **Prepare the documents for your tax advisor**: file costs and income under a category (pick one of the suggestions, e.g. Handwerkerleistungen or Gehalt, or type your own), then export a year into a new folder: an Excel summary of the costs and the income plus their receipts, one subfolder per category. HomeBase only collects and exports; it gives no tax advice.
 - **Find anything quickly** across objects, their attributes and investments.
 - **Keep your data safe and portable** with backups, restore, and JSON/CSV export and import.
@@ -285,7 +285,7 @@ HomeBase/
 │   │   ├── attachments/         # Document list (per owner), list item, add/edit dialog
 │   │   ├── maintenance/         # Maintenance tab: tasks, history, dialogs, receipts, status badge
 │   │   ├── costs/               # Cost list, cost/recurring dialogs, receipts, tax export
-│   │   ├── finances/            # Shared by costs and income: category field, filters, totals
+│   │   ├── finances/            # Shared by costs and income: category field, filters, totals, recurrence fields
 │   │   ├── income/              # Income tab (list, filters, totals, due income), income/recurring dialogs, documents
 │   │   └── settings/            # Backup/restore and export/import cards + dialogs
 │   └── views/                   # DashboardView, SearchView, ProjectsView, ProjectView, FinancesView, InventoryView,

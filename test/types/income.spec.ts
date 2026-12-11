@@ -107,10 +107,11 @@ describe('years, filters and sums', () => {
 
   it('filters by year and category', () => {
     const ids = (filter: Parameters<typeof filterIncome>[1]) => filterIncome(entries, filter).map((e) => e.id)
-    expect(ids({ year: null, category: null })).toEqual([1, 2, 3, 4])
-    expect(ids({ year: 2026, category: null })).toEqual([1, 3, 4])
-    expect(ids({ year: null, category: 'photovoltaik' })).toEqual([1, 3])
-    expect(ids({ year: null, category: '' })).toEqual([4])
+    expect(ids({ year: null, month: null, category: null })).toEqual([1, 2, 3, 4])
+    expect(ids({ year: 2026, month: null, category: null })).toEqual([1, 3, 4])
+    expect(ids({ year: 2026, month: 5, category: null })).toEqual([1])
+    expect(ids({ year: null, month: null, category: 'photovoltaik' })).toEqual([1, 3])
+    expect(ids({ year: null, month: null, category: '' })).toEqual([4])
   })
 
   it('sums the amounts', () => {

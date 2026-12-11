@@ -19,6 +19,13 @@ describe('formatCents', () => {
     expect(formatCents(1_850_000).replace(/\s/g, ' ')).toBe('18.500 CHF')
     expect(formatCents(100).replace(/\s/g, ' ')).toBe('1 CHF')
   })
+
+  it('shows the cents of amounts that are not whole', () => {
+    setFormatPreferences({ locale: 'de-DE', currency: 'EUR' })
+    expect(formatCents(1099).replace(/\s/g, ' ')).toBe('10,99 €')
+    expect(formatCents(1050).replace(/\s/g, ' ')).toBe('10,50 €')
+    expect(formatCents(-125_050).replace(/\s/g, ' ')).toBe('-1.250,50 €')
+  })
 })
 
 describe('centsToAmountInput', () => {

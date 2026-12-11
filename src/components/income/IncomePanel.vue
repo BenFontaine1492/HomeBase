@@ -15,7 +15,7 @@ import { useIncome } from '@/composables/useIncome'
 import { useRecurringIncome } from '@/composables/useRecurringIncome'
 import { t } from '@/i18n'
 import { categoriesOf } from '@/types/category'
-import type { FinanceFilter } from '@/types/cost'
+import { periodLabel, type FinanceFilter } from '@/types/cost'
 import { filterIncome, type Income, type IncomeInput } from '@/types/income'
 import { incomeInputOfRule, type DueIncome } from '@/types/recurring-income'
 import { formatCents } from '@/utils/currency'
@@ -33,13 +33,14 @@ const recurring = useRecurringIncome()
 const { findObject } = useHouseholdObjects()
 const { attachmentsOf } = useAttachments()
 
-const filter = ref<FinanceFilter>({ year: props.currentYear, category: null })
+const filter = ref<FinanceFilter>({ year: props.currentYear, month: null, category: null })
 
 const categories = computed(() => categoriesOf(income.value))
 const shown = computed<Income[]>(() => filterIncome(income.value, filter.value))
-const totalsCaption = computed<string>(() =>
-  filter.value.year === null ? t('finances.filters.allYears') : t('income.totals.year', { year: filter.value.year }),
-)
+const totalsCaption = computed<string>(() => {
+  const period = periodLabel(filter.value)
+  return period === null ? t('finances.filters.allYears') : t('income.totals.period', { period })
+})
 
 const isFormOpen = ref(false)
 const incomeToEdit = ref<Income | null>(null)

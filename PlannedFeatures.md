@@ -11,25 +11,12 @@ Effort: **S** = hours, **M** = a few days, **L** = a week or more.
 
 ---
 
-## 0.5 support cent amounts
-
-currently adding costs with cent amounts eg. 10,99 shows as 11€ in the corresponding tabs
-
-## 0.6 refactor reccuring costs
-
-when adding new income or expense
-there should be a toggle for marking income or expense as recurring.
-
-## 0.7 show categories in finances tab
-
-the user should be able to toggle expenses and incomes by category
-
 ## 1. Export by category: choose what to include (M)
 
 Refactoring of the export for a tax advisor. Since costs and income each have one free-text category (migration 0014), the export should not care whether an entry is a cost or income, nor about any type: it exports categories. Today the dialog (`TaxExportDialog.vue`) only has the checkboxes "Costs" and "Income", and every category of the year is included.
 
-- **UX:** after picking the year, the dialog lists the categories of that year, each with its count and sum, grouped under "Costs" and "Income" (e.g. "Handwerkerleistungen, 3 entries, 1.250,00 €"). All are ticked by default; the user unticks what to leave out (e.g. "Miete" or "Gehalt" when the advisor doesn't need them). "Select all / none" per group. The summary below updates as categories are ticked. Entries without a category are a group of their own ("No category"), off by default? Decide with the user.
-- **Remember the choice:** optionally store the excluded categories as a setting (key/value, see "Setting" in AGENTS.md), so next year's export starts with the same selection. Compare by `categoryKey` (case-insensitive).
+- **UX:** after picking the year, the dialog lists the categories of that year, each with its count and sum, grouped under "Costs" and "Income" (e.g. "Handwerkerleistungen, 3 entries, 1.250,00 €"). All are ticked by default; the user unticks what to leave out (e.g. "Miete" or "Gehalt" when the advisor doesn't need them). "Select all / none" per group. The summary below updates as categories are ticked. Entries without a category are a group of their own ("No category"), unticked by default (decided 2026-12-11).
+- **Remember the choice** (decided 2026-12-11): store the excluded categories as a setting (key/value, see "Setting" in AGENTS.md), so next year's export starts with the same selection. Compare by `categoryKey` (case-insensitive).
 - **Plan:** `TaxExportSelection` gets the selected category keys per kind instead of `includeCosts` / `includeIncome` (a kind with nothing selected leaves out its sheet, as today). `exportedCosts` and `exportedIncome` in `types/tax-export.ts` then share one function over "entries with a date, category and amount"; the sheets (`types/tax-export-sheets.ts`) are already the same for both (`entrySheet`).
 - **Native side:** no change; it only carries out the plan.
 - Builds on nothing; do it before _Better layout of the tax export workbook_, which then lays out the chosen categories.
@@ -57,28 +44,7 @@ The workbook of the export for a tax advisor (`Ausgaben <year>.xlsx`, `Einnahmen
 
 ---
 
-## 3. Distribution (M)
-
-- Builds on the release workflow (`.github/workflows/release.yml`), which builds Windows and Linux installers.
-- Code signing for Windows installers (avoids SmartScreen warnings).
-- Auto-updates via `tauri-plugin-updater`. This needs an update server and internet, so it must be optional.
-- macOS builds: see _macOS builds_.
-
----
-
-## 4. macOS builds (S–M)
-
-Builds on the release workflow (`.github/workflows/release.yml`), which builds Windows and Linux installers only.
-
-- Add `macos-latest` to the release workflow's matrix with `args: --target universal-apple-darwin` (one `.dmg` for Intel and Apple Silicon Macs). This needs both Rust targets installed in that job (`aarch64-apple-darwin`, `x86_64-apple-darwin`).
-- Signing: without it, macOS blocks the app ("unidentified developer" / "damaged"). At minimum, use ad-hoc signing (`bundle.macOS.signingIdentity: "-"`) so users can allow the app in System Settings → Privacy & Security. Proper signing + notarization needs an Apple Developer account ($99/year), with the certificate and credentials stored as GitHub secrets. This ties in with code signing (see _Distribution_).
-- Check the macOS paths in the docs (database: `~/Library/Application Support/com.homebase.desktop/`, logs: `~/Library/Logs/com.homebase.desktop`).
-- Test the built app on a real Mac before publishing a release that includes it.
-- Optional: add `macos-latest` to the CI test matrix too.
-
----
-
-## 5. Backups include documents (M)
+## 3. Backups include documents (M)
 
 Documents (the `attachments` table, migration 0005) are files in `attachments/` next to the database. Backups (Settings → Data) still contain only the database, and JSON/CSV exports only the data, so a backup is not complete yet.
 
@@ -90,54 +56,82 @@ Documents (the `attachments` table, migration 0005) are files in `attachments/` 
 
 ---
 
-## 6. Faster CI pipelines (S–M)
+## 4. Calendar View
 
-Research first, then change the workflows. On Linux, `.github/workflows/ci.yml` (`rust unit-test (ubuntu-24.04)`) spends 5–15 min just installing the system libraries Tauri needs (`apt-get install libwebkit2gtk-4.1-dev …`). That job is set as optional (not a required check) on GitHub, so merges don't wait for it. `release.yml` still runs it before building.
-
-- **Already tried, made the Linux job fail:** caching the packages with `awalsh128/cache-apt-pkgs-action`, a shorter package list (`libwebkit2gtk-4.1-dev libxdo-dev libssl-dev`, `--no-install-recommends`), and turning off the `man-db` index rebuild. These were reverted. Find out why it failed before trying any of them again.
-- **Ideas to research:** a prebuilt container image with the libraries (`container:` on the job, built once and stored in GHCR); a faster apt mirror or a `.deb` cache we write ourselves; `sccache`, or a better `Swatinem/rust-cache` setup (cache hit rate, `cache-on-failure`); fewer or lighter jobs (e.g. Linux Rust tests only in `release.yml`, `npx vite build` shared through an artifact); `cargo-nextest`.
-- Measure every step's time before and after (from the job logs), and keep the 100% coverage gates and the release checks working as they do now.
+As a user i want to be able to view upcoming events, payments, deadlines etc. in a calendar overview
+I want to be able to import calendars, such as with state holidays etc.
+I want to be able to create custom events such as appointments.
 
 ---
 
-## 7. Smart home device integration (L)
+## 5. Automatic backups (S)
 
-**Status:** out of scope for now (decided 2026-11-28). The findings below are the starting point when it is picked up again.
+Backups today are made by hand (Settings → Data, `create_backup`). Make them automatic so nobody loses data by forgetting.
 
-**Goal:** HomeBase as its own device manager, **without Home Assistant**: the user installs HomeBase, it finds smart devices in the home network and controls them. First target: the bathroom heater; later lights and other devices. Where possible, link devices to inventory objects.
+- Settings → Data: a switch "Back up automatically", a folder (picked with the dialog) and how many backups to keep (e.g. 10). New settings (key/value, see "Setting" in AGENTS.md); off by default until a folder is chosen.
+- On start: if the newest automatic backup is older than a day, call the existing backup command into the folder with a dated name (`homebase-YYYY-MM-DD.db`), then delete the oldest automatic backups beyond the limit. Only files that match the name pattern are ever deleted.
+- Show "Last automatic backup: <date>" in the settings; a failed backup is an inline error there, never a blocking dialog at start.
+- After _Backups include documents_ the same flow writes the ZIP; nothing else changes.
+- Tests: the "is a backup due" and "which files to delete" rules as pure functions in `types/`; Rust tests for the delete step if it lives there.
 
-**Network basics**
+---
 
-- HomeBase never joins or provisions a Wi-Fi network. The PC is already in the home network; the app only opens outgoing connections to LAN addresses (e.g. `192.168.178.54`). Getting a device into the Wi-Fi stays with the vendor app.
-- Discovery = listening for the announcements devices send (Tuya UDP broadcasts on ports 6666/6667, mDNS, SSDP). Listening may trigger a Windows Firewall prompt ("allow on private networks"); explain it in the UI.
-- Blockers to document: guest Wi-Fi / client isolation, separate VLANs. macOS needs the Local Network permission (see _macOS builds_).
-- Requests are made in Rust (`reqwest` + rustls agreed), so the CSP stays offline-only. Not `tauri-plugin-http`: its URL scopes are fixed at build time, device addresses are not.
+## 6. Contract deadlines (M)
 
-**No universal protocol:** every brand speaks its own language, so one adapter per brand/protocol behind a common device model (switch, heater/thermostat, light, sensor, vacuum).
+Many recurring costs are contracts (insurance, electricity, gas, internet, mobile, gym) that renew automatically unless cancelled in time. Missing the notice period (Kündigungsfrist) is expensive, so HomeBase should warn in time. Aimed at German contracts; no legal advice, the user enters the dates.
 
-**Tuya findings (the heater)**
+- A recurring cost can get contract details: minimum term end or renewal date, notice period (value + unit: days, weeks, months), renewal period (e.g. 12 months). From these the next cancellation deadline is calculated ("cancel by 30.09.2027"), not stored.
+- Data: a child table of `recurring_costs` (`recurring_cost_id … ON DELETE CASCADE`, one row per cost) or columns on `recurring_costs`; decide with the user. Contracts without a fixed term ("monthly cancellable") are a valid case.
+- UI: an optional "Contract" section in the recurring cost form; the deadline next to the entry on the Recurring tab; a dashboard widget "Contract deadlines" (next 90 days, overdue ones first) per "Adding a dashboard widget" in AGENTS.md.
+- Optional: "Cancelled on" to stop the warnings and set the end date of the recurring cost.
+- Tests: the deadline calculation (month ends, notice in weeks, renewal after the minimum term) in `test/types/`.
 
-- Tuya is a white-label Wi-Fi/cloud platform used by thousands of brands; the Smart Life app is Tuya's own. The heater is a Tuya device: `python -m tinytuya scan` found it offline by its broadcast, protocol **3.3** (the simplest version: AES-128-ECB + CRC32, no session handshake; 3.4/3.5 add a session key / AES-GCM).
-- Discovery works offline, but **control needs the per-device local key**, which only Tuya's cloud hands out (Smart Life gets it invisibly during pairing; it changes when the device is re-paired).
-- Ways to get the key: a Tuya developer account (`tinytuya wizard`, too technical for normal users); QR-code login with the Smart Life app (easy, used by Home Assistant and tuya-local, but with a client ID registered for Home Assistant; unclear whether HomeBase could get its own, using another's would break Tuya's terms); re-flashing the device (experts only).
-- So Tuya can't be "install and go" for normal users.
+---
 
-**Better fits for normal users:** brands with open local APIs (Shelly, ESPHome, Tasmota, WLED, Hue bridge, FRITZ!DECT via the FRITZ!Box); long-term Matter (pairing code on the device, no cloud; a Matter controller is a large project of its own).
+## 7. Cost of ownership per object (S)
 
-**Suggested order when picked up**
+The object page shows what an object has cost so far: purchase price plus every cost linked to it (its own costs and the costs of its maintenance records), as a total and per year since the purchase or installation date.
 
-1. Research: Tuya QR-code login (terms, own client ID) and how realistic a Matter controller is.
-2. Tuya 3.3 adapter with a pasted local key (developer path; proves the architecture with the real heater: discovery, device list, on/off, temperature).
-3. Shelly as the first adapter that works for anyone.
+- Pure calculation from loaded data (no migration): a function in `types/` that sums the costs of an object.
+- Avoid counting the purchase twice: a purchased investment also has a cost "Purchase" linked to the investment, and the object has a purchase price. Check which links exist and decide with the user.
+- Shown as a small summary on `HouseholdObjectView.vue` (e.g. in its `MetaList`); optionally a column in the category list.
+- Tests: the sum and the per-year figure (no purchase date, purchase this year) in `test/types/`.
 
-**Architecture sketch**
+---
 
-- Rust `src-tauri/src/smart_home/`: discovery, adapters (e.g. `adapters/tuya/`: framing, crypto, data point mapping), the device model; commands to discover, read state and run an action. Same layers as elsewhere.
-- Tuya device functions are numbered data points (DPs), e.g. power, target temperature, current temperature; the numbers vary by model, so a per-category mapping plus a raw fallback.
-- Frontend: `smart-home.repository.ts` → service → `useSmartHome.ts` → devices view; later a dashboard widget (see "Adding a dashboard widget" in AGENTS.md).
-- Table `smart_home_devices` (adapter, device id, name, last address, optional household object link). Device keys in the OS credential store (`keyring`), **never** in SQLite (so not in backups or exports).
-- Polling while the devices view is open (every 15–30 s + refresh); local network only.
-- New crates to discuss then: `reqwest` + rustls, `keyring`, small pure-Rust crypto crates (`aes`, `md-5`, `hmac`, `sha2`), `mdns-sd`. Mind the heavy-build limit (`CARGO_BUILD_JOBS=2`).
+## 8. Meter readings (M)
+
+Record meter readings (electricity, gas, water, heat, PV production) and see the consumption. Readings are entered by hand, so this needs no hardware (unlike _Garden monitoring_ in `ResearchTopics.md`).
+
+- A meter is a household object (e.g. category "Meters"); readings are its child table `meter_readings` (`household_object_id … ON DELETE CASCADE`, `read_on` date, value as integer in a fixed unit, e.g. thousandths of kWh or m³, UNIQUE per object and date). The unit as an attribute of the object or a column on the readings; decide then. Register in `reloadObjectChildren()`.
+- Object page: a list of readings (add, edit, delete) and a chart of the consumption per month or year (consumption = difference between readings, spread over the days between them).
+- Dashboard widget "Consumption" (one series per meter, via `DashboardChart`), with the same period last year for comparison.
+- Handle a meter change (new meter starts at 0): a reading can be marked as "new meter".
+- Tests: the consumption calculation (uneven intervals, meter change, missing readings) in `test/types/`.
+
+---
+
+## 9. Keyboard shortcuts (S)
+
+`Ctrl+K` already opens the search (`AppSidebar.vue`). Add a few more so the app feels like a desktop app:
+
+- `Ctrl+N`: the main "add" action of the current page (new object, cost, income, project…). Each view registers its action; one small composable handles the key and ignores it while a dialog is open or an input has focus.
+- `Ctrl+1` … `Ctrl+6`: go to the sidebar pages.
+- `F1` or `Ctrl+/`: a dialog that lists the shortcuts (texts in `en.ts` and `de.ts`).
+- Tests: the composable (which action runs, ignored in inputs and dialogs).
+
+---
+
+## 10. Background mode: tray icon, start with Windows, reminders (M)
+
+HomeBase reminds the user of what is due even when its window is closed, like other desktop apps in the notification area.
+
+- **Tray icon** (Tauri's `tray-icon` feature): closing the window hides it to the tray instead of quitting (setting, on by default once this ships?); the tray menu has "Open HomeBase" and "Quit".
+- **Start with Windows** (`tauri-plugin-autostart`): a switch in Settings → General, off by default; starts hidden in the tray.
+- **Reminders** (`tauri-plugin-notification`): once a day (at start and then every few hours while running) one Windows notification summarising what is due: overdue or due-soon maintenance, recurring payments due, contract deadlines (see _Contract deadlines_). Clicking it opens the matching page. Never the same reminder twice a day; a switch to turn reminders off.
+- Without the window open nothing else runs: the tray process only checks the dates from the database.
+- New crates/plugins and capabilities (least privilege in `capabilities/default.json`): discuss with the user first. Check the behaviour on Linux too (tray support differs).
+- Tests: "what is due today" as a pure function in `types/` (reuse the maintenance and recurring schedules).
 
 ---
 

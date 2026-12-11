@@ -486,13 +486,16 @@ export const de: Messages = {
       receiptsHint: 'Belege können Sie nach dem Speichern anhängen.',
       recordCostHint:
         'Das sind die Kosten eines Eintrags im Wartungsverlauf. Datum, Betrag und Empfänger bearbeiten Sie dort.',
+      recurring: 'Fällt regelmäßig an',
+      recurringHint:
+        'Die erste Zahlung wird gleich erfasst, sofern ihr Datum nicht in der Zukunft liegt. Die Regel finden Sie im Tab „Wiederkehrend“.',
       save: 'Ausgabe speichern',
       subtitle: 'Was wurde wann an wen bezahlt?',
     },
     listTitle: 'Ausgaben',
     loadError: 'Die Ausgaben konnten nicht geladen werden',
     maintenanceWork: 'Wartung',
-    noMatchText: 'Keine Ausgabe passt zu den Filtern. Wählen Sie ein anderes Jahr oder „Alle Jahre“.',
+    noMatchText: 'Keine Ausgabe passt zu den Filtern. Wählen Sie einen anderen Zeitraum oder „Alle Jahre“.',
     noMatchTitle: 'Keine passenden Ausgaben',
     paymentMethods: {
       card: 'Karte',
@@ -532,6 +535,8 @@ export const de: Messages = {
         unit: 'Intervall *',
       },
       loadError: 'Die wiederkehrenden Ausgaben konnten nicht geladen werden',
+      noMatchText: 'Keine wiederkehrende Ausgabe hat diese Kategorie. Wählen Sie eine andere oder „Alle Kategorien“.',
+      noMatchTitle: 'Keine passenden wiederkehrenden Ausgaben',
       nextDue: 'Nächste Zahlung am {date}',
       subtitle: 'Ausgaben, die regelmäßig anfallen',
       title: 'Wiederkehrende Ausgaben',
@@ -544,7 +549,7 @@ export const de: Messages = {
     },
     totals: {
       count: '{count} Ausgabe | {count} Ausgaben',
-      year: 'Ausgaben {year}',
+      period: 'Ausgaben {period}',
     },
   },
   search: {
@@ -786,7 +791,9 @@ export const de: Messages = {
     categoryHint: 'Wählen Sie eine aus oder geben Sie eine eigene ein.',
     filters: {
       allCategories: 'Alle Kategorien',
+      allMonths: 'Alle Monate',
       allYears: 'Alle Jahre',
+      month: 'Monat',
       year: 'Jahr',
     },
     noCategory: 'Ohne Kategorie',
@@ -838,12 +845,15 @@ export const de: Messages = {
       editTitle: 'Einnahme bearbeiten',
       payer: 'Erhalten von',
       receivedDate: 'Erhalten am *',
+      recurring: 'Geht regelmäßig ein',
+      recurringHint:
+        'Die erste Zahlung wird gleich erfasst, sofern ihr Datum nicht in der Zukunft liegt. Die Regel finden Sie im Tab „Wiederkehrend“.',
       save: 'Einnahme speichern',
       subtitle: 'Was ist wann von wem eingegangen?',
     },
     listTitle: 'Einnahmen',
     loadError: 'Die Einnahmen konnten nicht geladen werden',
-    noMatchText: 'Keine Einnahme passt zu den Filtern. Wählen Sie ein anderes Jahr oder „Alle Jahre“.',
+    noMatchText: 'Keine Einnahme passt zu den Filtern. Wählen Sie einen anderen Zeitraum oder „Alle Jahre“.',
     noMatchTitle: 'Keine passenden Einnahmen',
     recurring: {
       add: 'Wiederkehrende Einnahme hinzufügen',
@@ -863,12 +873,14 @@ export const de: Messages = {
           'Eine Einnahme, die regelmäßig eingeht. HomeBase erinnert Sie an fällige Zahlungen, sofern sie nicht automatisch eingehen.',
       },
       loadError: 'Die wiederkehrenden Einnahmen konnten nicht geladen werden',
+      noMatchText: 'Keine wiederkehrende Einnahme hat diese Kategorie. Wählen Sie eine andere oder „Alle Kategorien“.',
+      noMatchTitle: 'Keine passenden wiederkehrenden Einnahmen',
       subtitle: 'Einnahmen, die regelmäßig eingehen',
       title: 'Wiederkehrende Einnahmen',
     },
     totals: {
       count: '{count} Einnahme | {count} Einnahmen',
-      year: 'Einnahmen {year}',
+      period: 'Einnahmen {period}',
     },
   },
   taxExport: {

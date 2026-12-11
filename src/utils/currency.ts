@@ -12,19 +12,26 @@ export function currencyCode(): string {
 
 const formatters = new Map<string, Intl.NumberFormat>()
 
-/** One formatter per locale + currency; building them is comparatively slow. */
-function formatterFor(locale: string | undefined, currency: string): Intl.NumberFormat {
-  const key = `${locale ?? ''}|${currency}`
+/** One formatter per locale + currency + decimals; building them is comparatively slow. */
+function formatterFor(locale: string | undefined, currency: string, fractionDigits: 0 | 2): Intl.NumberFormat {
+  const key = `${locale ?? ''}|${currency}|${fractionDigits}`
   let formatter = formatters.get(key)
   if (!formatter) {
-    formatter = new Intl.NumberFormat(locale, { style: 'currency', currency, maximumFractionDigits: 0 })
+    formatter = new Intl.NumberFormat(locale, {
+      style: 'currency',
+      currency,
+      minimumFractionDigits: fractionDigits,
+      maximumFractionDigits: fractionDigits,
+    })
     formatters.set(key, formatter)
   }
   return formatter
 }
 
+/** Formats an amount: whole amounts without decimals ("18.500 €"), others with two ("10,99 €"). */
 export function formatCents(cents: number): string {
-  return formatterFor(formatPreferences.locale, formatPreferences.currency).format(cents / 100)
+  const fractionDigits = Number.isInteger(cents / 100) ? 0 : 2
+  return formatterFor(formatPreferences.locale, formatPreferences.currency, fractionDigits).format(cents / 100)
 }
 
 /** The decimal separator of the current number format, e.g. ',' for German. */

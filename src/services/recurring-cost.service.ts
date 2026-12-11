@@ -29,6 +29,23 @@ export async function createRecurringCost(input: RecurringCostInput): Promise<nu
   return repository.insert(RecurringCostValues.from(input)).catch(rethrowWithMessage(messages()))
 }
 
+/**
+ * Creates a rule from the cost form ("Add cost", recurring): a first payment that is
+ * not in the future is recorded as its cost, together with the rule. Returns the id
+ * of that cost; null = only the rule (its first payment is still to come).
+ */
+export async function createRecurringCostWithPayment(input: RecurringCostInput, today: string): Promise<number | null> {
+  const values = RecurringCostValues.from(input)
+  if (values.startDate > today) {
+    await repository.insert(values).catch(rethrowWithMessage(messages()))
+    return null
+  }
+  const cost = CostValues.from(costInputOfRule(values, values.startDate))
+  return repository
+    .insertWithFirstPayment(values, nextDueAfter(values, values.startDate), cost)
+    .catch(rethrowWithMessage(messages()))
+}
+
 export async function updateRecurringCost(id: number, input: RecurringCostInput): Promise<void> {
   const found = await repository.update(id, RecurringCostValues.from(input)).catch(rethrowWithMessage(messages()))
   if (!found) throw new Error(t('errors.gone.recurringCost'))
