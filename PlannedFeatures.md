@@ -56,12 +56,11 @@ Documents (the `attachments` table, migration 0005) are files in `attachments/` 
 
 ---
 
-## 4. Calendar View 
+## 4. Calendar View
 
-As a user i want to be able to view upcoming events, payments, deadlines etc. in a calendar overview 
-I want to be able to import calendars, such as with state holidays etc. 
-I want to be able to create custom events such as appointments. 
-
+As a user i want to be able to view upcoming events, payments, deadlines etc. in a calendar overview
+I want to be able to import calendars, such as with state holidays etc.
+I want to be able to create custom events such as appointments.
 
 # Triggered tasks
 
