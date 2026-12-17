@@ -8,7 +8,8 @@ HomeBase is an offline, Windows-first desktop app for household management: Taur
 
 ## Working conventions
 
-- **The user runs build/dev commands themselves.** Ask them to run the command and paste the output.
+- **Multi-step tasks:** if a task has several steps, start a separate subagent for each step.
+- **Finish with lint, tests, `make test`:** don't lint after every edit. Once all steps are implemented, run `npm run lint` and `npm run typecheck` once and fix what they report, then write tests that cover the new code (100% gate), then run `make test` once and fix whatever it reports.
 - **Prefer the `make` targets** (PowerShell): `make startup` (app with HMR), `make stop`, `make teardown` (also kills leftover Vite/Vitest/Tauri/Rust processes), `make test` (format check + lint + typecheck + TS and Rust tests with the coverage gate: the one command to verify changes), `make linting` (Oxfmt, then `oxlint --fix`), `make audit-fix`. Use npm scripts only for steps without a target (`npm run typecheck`, `npm run build`, `npm run tauri build`, `npm run test:coverage`, `npm run coverage:rust`).
 - **Coverage is gated at 100%** (TS: lines/branches/functions/statements; Rust: lines). Every changed file in `services/`, `composables/`, `utils/`, `types/`, `repositories/` gets its spec in `test/` (mirrors `src/`); changes in `src-tauri/src` get Rust tests. Avoid unreachable branches (e.g. `?? ''` on values that are never undefined).
 - **Feature workflow:** implement the task from `PlannedFeatures.md` → delete it there (move decisions other entries need, fix references) → update `README.md` and this file if they are no longer accurate. In `PlannedFeatures.md` the number is the priority; refer to other items by name.
